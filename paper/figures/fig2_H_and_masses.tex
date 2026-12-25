@@ -1,0 +1,45 @@
+% Native PGFPlots figure for arXiv/LaTeX compilation (data from figures/*.dat)
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=2 by 1, horizontal sep=1.55cm},
+  width=0.47\linewidth,
+  height=5.8cm,
+  grid=major,
+  grid style={line width=0.3pt, draw=gray!22},
+  tick label style={font=\footnotesize},
+  label style={font=\small},
+  title style={font=\small\bfseries, yshift=-2pt},
+]
+
+% Panel (a): H(u)
+\nextgroupplot[
+  title={(a) One-variable reduction $\mathcal{H}(u)$},
+  xlabel={Auxiliary parameter $u$},
+  ylabel={$\mathcal{H}(u)$},
+  xmin=4.0, xmax=7.5,
+  ymin=-0.25, ymax=0.90,
+]
+\addplot[dashed, black!70, line width=0.8pt] coordinates {(4.0,0) (7.5,0)};
+\addplot[color=blue!75!black, line width=1.6pt] table[x=u, y=Hu] {figures/H_of_u.dat};
+\addplot[only marks, mark=*, mark size=2.3pt, color=orange!85!black] coordinates {(4.702239,0)};
+\node[font=\scriptsize, text=orange!85!black, anchor=west] at (axis cs:4.8222,-0.08) {$u_c \approx 4.70224$};
+
+% Panel (b): Universal strict monotonicity of s_1, s_2, M_tot at gamma = 12
+\nextgroupplot[
+  title={(b) Monotone $s_i(t), M_{\mathrm{tot}}(t)$ vs.\ $y_1(t)$ ($\gamma=12$)},
+  xlabel={Time $t$},
+  ylabel={Normalized value},
+  xmin=0.25, xmax=1.25,
+  ymin=0.0, ymax=1.36,
+]
+\addplot[color=orange!85!black, dashed, line width=1.5pt] table[x=t, y=y1_norm] {figures/masses_g12.dat};
+\addplot[color=blue!75!black, line width=1.5pt] table[x=t, y=s1] {figures/masses_g12.dat};
+\addplot[color=black!85, dotted, line width=1.4pt] table[x=t, y=mtot_norm] {figures/masses_g12.dat};
+\addplot[color=teal!80!black, line width=1.5pt] table[x=t, y=s2] {figures/masses_g12.dat};
+
+\node[font=\scriptsize, text=orange!85!black, anchor=west] at (axis cs:0.64,1.31) {$y_1(t)/\sqrt{12}$};
+\node[font=\scriptsize, text=blue!75!black, anchor=west] at (axis cs:0.74,0.61) {$s_1(t)$};
+\node[font=\scriptsize, text=black!85, anchor=west] at (axis cs:0.74,0.44) {$M_{\mathrm{tot}}(t)/13$};
+\node[font=\scriptsize, text=teal!80!black, anchor=west] at (axis cs:0.44,0.14) {$s_2(t)$};
+\end{groupplot}
+\end{tikzpicture}

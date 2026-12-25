@@ -1,0 +1,293 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Tgel}{T_{\mathrm{gel}}}
+\newcommand{\Mtot}{M_{\mathrm{tot}}}
+\newcommand{\bmalpha}{\boldsymbol{\alpha}}
+\newcommand{\bmy}{\mathbf{y}}
+\newcommand{\bms}{\mathbf{s}}
+\newcommand{\bmm}{\mathbf{m}}
+\newcommand{\bmx}{\mathbf{x}}
+\newcommand{\bmv}{\mathbf{v}}
+\newcommand{\bmu}{\mathbf{u}}
+\newcommand{\bmw}{\mathbf{w}}
+\newcommand{\bmz}{\mathbf{z}}
+\newcommand{\bmone}{\mathbf{1}}
+\newcommand{\bmzero}{\mathbf{0}}
+
+\title{Exact Post-Gelation Monotonicity Phase Diagram for Multidimensional Lambert--Euler Inversion}
+\author{Lance Skarada\thanks{Companion Lean~4.36.0 formalization and high-precision verification scripts are included in the accompanying repository.}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine the exact post-gelation monotonicity phase diagram of the multidimensional Lambert--Euler inversion arising in vector-multiplicative coalescence and multi-type Poisson branching processes~\cite{KovchegovOtto2023,AravindaKovchegovOttoSarkar2025}. First, for any nonnegative irreducible nonzero interaction matrix $V \in \R_{\ge 0}^{k \times k}$ (not necessarily symmetric) and any initial mass vector $\bmalpha \in (0, \infty)^k$, we prove that every coordinate extinction probability $s_i(t) = y_i(t)/(\alpha_i t)$, every component non-gel mass $m_i(t) = y_i(t)/t$, and the total non-gel mass $\Mtot(t) = \sum_{i=1}^k y_i(t)/t$ decrease strictly to $0$ on $(\Tgel, \infty)$. Second, we specialize to the bipartite kernel $V = \bigl(\begin{smallmatrix} 0 & 1 \\ 1 & 0 \end{smallmatrix}\bigr)$ and $\bmalpha = (\gamma, 1)$ with $\gamma \ge 1$, resolving the monotonicity remark in Section~3 of Aravinda, Kovchegov, Otto, and Sarkar~\cite{AravindaKovchegovOttoSarkar2025}. We prove that $y_2(t)$ is always strictly decreasing on $(\Tgel, \infty)$, whereas $y_1(t)$ exhibits an exact three-regime phase diagram governed by two thresholds. The first threshold is the saddle-node critical ratio $\gamma_c = 6.63562054798673866944\dots$, characterized explicitly through the unique root $u_c \in (4, 5)$ of $\mathcal{H}(u) := u(1 - e^{-(u-3)/(u-2)}) - \ln(u^2 - 3u + 1) = 0$. The second transition occurs at $\gamma = 9$, where the right derivative $\lim_{t \downarrow \Tgel} y_1'(t) = \frac{\gamma(\sqrt{\gamma} - 3)}{\sqrt{\gamma} + 1}$ changes sign. Across $(1/\sqrt{\gamma}, \infty)$, $y_1(t)$ is strictly decreasing for $1 \le \gamma \le \gamma_c$, strictly decreasing--increasing--decreasing with exactly two critical points for $\gamma_c < \gamma < 9$ (explaining the non-monotone example $\bmalpha = (15, 2)$ in~\cite{AravindaKovchegovOttoSarkar2025}), and strictly increasing--decreasing with a unique global maximum for $\gamma \ge 9$. Both main theorems are formalized in Lean~4.36.0 ($109$ audited theorems) and verified with \texttt{leanchecker}.
+\end{abstract}
+
+\noindent\textbf{Keywords:} multidimensional Lambert--Euler inversion, vector-multiplicative coalescent, gelation, multi-type Poisson branching process, phase diagram, Lean~4 formalization.
+
+\noindent\textbf{MSC 2020:} 60J80, 60K35, 33E99, 68V20.
+
+\section{Introduction}
+\label{sec:intro}
+
+In the classical multiplicative coalescent~\cite{Aldous1999,Smoluchowski1916}, post-gelation cluster dynamics are governed by the scalar Lambert--Euler equation $y e^{-y} = t e^{-t}$~\cite{Lambert1758,Euler1783,CorlessGonnetHareJeffreyKnuth1996}, whose non-trivial solution $y(t) \in (0, 1)$ decreases strictly for all $t > 1$. To analyze multi-type coagulation models with interaction kernel $K(\bmx, \bmy) = \bmx^\top V \bmy$, Kovchegov, Otto, and Yambartsev~\cite{KovchegovOttoYambartsev2021} and Kovchegov and Otto~\cite{KovchegovOtto2023} developed the multidimensional Lambert--Euler inversion system
+\begin{equation}
+\label{eq:LE}
+y_i e^{-(V\bmy)_i} = \alpha_i t\,e^{-t(V\bmalpha)_i}, \qquad i = 1, \dots, k,
+\end{equation}
+seeking $\bmy(t) = (y_1(t), \dots, y_k(t))$ in the subcritical region $\overline{R}_0 := \{\bmy \in (0, \infty)^k : \rho(V D[\bmy]) \le 1\}$, where $D[\bmx] := \operatorname{diag}(x_1, \dots, x_k)$ and $\rho(\cdot)$ denotes the spectral radius. Setting $M := V D[\bmalpha]$ and gelation time $\Tgel := 1/\rho(M)$, Aravinda, Kovchegov, Otto, and Sarkar~\cite{AravindaKovchegovOttoSarkar2025} established that the normalized coordinates $s_i(t) := y_i(t)/(\alpha_i t)$ coincide with the extinction probabilities of a multi-type Poisson branching process with mean offspring matrix $t M$ (see also~\cite{AthreyaNey1972,BollobasJansonRiordan2007,HoogendijkKryvenSchenone2024}):
+\begin{equation}
+\label{eq:BP}
+s_i = \varphi_i(t, \bms) := \exp\!\Bigl(-t \sum_{j=1}^k M_{ij}(1 - s_j)\Bigr), \qquad i = 1, \dots, k.
+\end{equation}
+
+In Section~3 of~\cite{AravindaKovchegovOttoSarkar2025}, the authors observed a striking departure from the one-dimensional Lambert $W$ behavior: for the bipartite kernel $V = \bigl(\begin{smallmatrix} 0 & 1 \\ 1 & 0 \end{smallmatrix}\bigr)$ with $\bmalpha = (15, 2)$, numerical plots (Figure~1 of~\cite{AravindaKovchegovOttoSarkar2025}) reveal that $y_1(t)$ is \emph{not} monotonically decreasing after gelation, briefly increasing before decaying to $0$. They noted in an explicit remark that determining the precise onset and structure of this non-monotonicity remained open.
+
+This paper settles that question completely and clarifies the contrast between the auxiliary Lambert--Euler coordinates $y_i(t)$ and the physically meaningful non-gel masses $m_i(t) := y_i(t)/t = \alpha_i s_i(t)$. First, \cref{thm:general-mono} shows that the non-monotonicity of $y_i(t)$ never reflects a non-monotone gel mass: for every nonnegative irreducible nonzero $V$ (symmetric or not), every coordinate extinction probability $s_i(t)$, every component non-gel mass $m_i(t)$, and the total non-gel mass $\Mtot(t) := \sum_{i=1}^k m_i(t)$ decrease strictly on $(\Tgel, \infty)$. Second, \cref{thm:phase-diagram} derives the complete bipartite phase diagram for $\bmalpha = (\gamma, 1)$ ($\gamma \ge 1$). Unexpectedly, the diagram divides into \emph{three} regimes separated by two sharp transitions: a saddle-node threshold $\gamma_c = 6.63562054798673866944\dots$ where $y_1$ develops a horizontal inflection point, and a boundary transition at $\gamma = 9$ where the local minimum collides with $\Tgel$ and the gelation right derivative $y_1'(\Tgel^+)$ changes sign (\cref{fig:phase-diagram}).
+
+\begin{figure}[t]
+\centering
+\input{figures/fig1_phase_diagram.tex}
+\caption{\textbf{Bipartite Lambert--Euler solutions exhibit three distinct post-gelation monotonicity regimes.}
+(a) Exact normalized trajectories $y_1(t)/\sqrt{\gamma}$ on $(\Tgel, 1.25]$ (every curve starts at $1$ at $t = \Tgel = 1/\sqrt{\gamma}$) for $\gamma = 4$ (Regime~I, strictly decreasing), $\gamma = \gamma_c \approx 6.636$ (horizontal inflection at $t_c \approx 0.709$), $\gamma = 7.5$ (Regime~II, matching $\bmalpha = (15, 2)$ in~\cite[Figure~1]{AravindaKovchegovOttoSarkar2025}, with local minimum $t_{\min} \approx 0.464$ and local maximum $t_{\max} \approx 0.902$), $\gamma = 9$ ($y_1'(\Tgel^+) = 0$), and $\gamma = 12$ (Regime~III, increasing to a single maximum $t_{\max} \approx 0.994$ then decreasing).
+(b) Exact $(\gamma, t)$ phase diagram showing the pre-gelation region $t \le 1/\sqrt{\gamma}$ (grey), the local-minimum curve $t_{\min}(\gamma)$ (orange) connecting $(\gamma_c, t_c)$ to $(9, \frac{1}{3})$, the local-maximum curve $t_{\max}(\gamma)$ (blue), and the three regimes separated at $\gamma = \gamma_c$ and $\gamma = 9$ (see \cref{sec:proof-thm2}).}
+\label{fig:phase-diagram}
+\end{figure}
+
+\section{Main Theorems}
+\label{sec:main}
+
+We first record a self-contained equivalence lemma linking~\eqref{eq:LE} in $\overline{R}_0$ to the minimal fixed point of~\eqref{eq:BP}.
+
+\begin{lemma}[Equivalence of~\eqref{eq:LE} in $\overline{R}_0$ and Minimal Fixed Point of~\eqref{eq:BP}]
+\label{lem:equiv}
+Let $V \in \R_{\ge 0}^{k \times k}$ be nonnegative, irreducible, and nonzero ($k \ge 1$), let $\bmalpha \in (0, \infty)^k$, and let $t > 0$.
+\begin{enumerate}[leftmargin=1.5em]
+\item The minimal fixed point $\bms(t)$ of $\varphi(t, \cdot)$ in $[0, 1]^k$ satisfies $\bms(t) = \bmone$ for $0 < t \le \Tgel$ and $\bms(t) \in (0, 1)^k$ strictly for $t > \Tgel$.
+\item The vector $\bmy(t) := (t \alpha_i s_i(t))_{i=1}^k$ is the unique solution of~\eqref{eq:LE} in $\overline{R}_0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{theorem}[Universal Strict Monotonicity of Extinction Probabilities and Non-Gel Masses]
+\label{thm:general-mono}
+Let $V \in \R_{\ge 0}^{k \times k}$ be any nonnegative irreducible nonzero matrix (not necessarily symmetric) and let $\bmalpha \in (0, \infty)^k$. On $(\Tgel, \infty)$:
+\begin{enumerate}[leftmargin=1.5em]
+\item Every coordinate extinction probability $s_i(t) = y_i(t)/(\alpha_i t)$ ($i = 1, \dots, k$) is strictly decreasing, with $\lim_{t \to \infty} s_i(t) = 0$.
+\item Every component non-gel mass $m_i(t) = y_i(t)/t$ and the total non-gel mass $\Mtot(t) = \sum_{i=1}^k y_i(t)/t$ are strictly decreasing on $(\Tgel, \infty)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Complete Three-Regime Post-Gelation Phase Diagram for Bipartite $V$]
+\label{thm:phase-diagram}
+Specialize to $V = \bigl(\begin{smallmatrix} 0 & 1 \\ 1 & 0 \end{smallmatrix}\bigr)$ and $\bmalpha = (\gamma, 1)$ with $\gamma \ge 1$, so that $\Tgel = 1/\sqrt{\gamma}$. By coordinate symmetry and time rescaling $t \mapsto t/\alpha_2$, every $\bmalpha = (\alpha_1, \alpha_2) \in (0, \infty)^2$ with $\alpha_1 \ge \alpha_2$ reduces to $\gamma = \alpha_1/\alpha_2$. Then on $(\Tgel, \infty)$:
+\begin{enumerate}[leftmargin=1.5em]
+\item \emph{Smoothness, spectral strictness, and $y_2$-monotonicity:} The solution $\bmy(t) = (y_1(t), y_2(t))$ is $C^\infty$ on $(\Tgel, \infty)$, satisfies $y_1(t) y_2(t) < 1$ strictly everywhere on $(\Tgel, \infty)$, and $y_2(t)$ is strictly decreasing on $(\Tgel, \infty)$ for every $\gamma \ge 1$.
+\item \emph{Exact right derivatives at gelation:} For every $\gamma \ge 1$,
+\[
+\lim_{t \downarrow \Tgel} y_1'(t) = \frac{\gamma(\sqrt{\gamma} - 3)}{\sqrt{\gamma} + 1}, \qquad
+\lim_{t \downarrow \Tgel} y_2'(t) = -\frac{3\sqrt{\gamma} - 1}{\sqrt{\gamma} + 1} < 0.
+\]
+In particular, $y_1'(\Tgel^+)$ is negative for $1 \le \gamma < 9$, zero at $\gamma = 9$, and strictly positive for $\gamma > 9$.
+\item \emph{Explicit one-variable threshold and three-regime dichotomy:} The function
+\[
+\mathcal{H}(u) := u\bigl(1 - e^{-\frac{u - 3}{u - 2}}\bigr) - \ln(u^2 - 3u + 1)
+\]
+is strictly increasing on $[4, \infty)$ with $\mathcal{H}(4) = 4(1 - e^{-1/2}) - \ln 5 < 0$ and $\mathcal{H}(5) = 5(1 - e^{-2/3}) - \ln 11 > 0$, hence possesses a unique zero $u_c \in (4, 5)$, namely
+\[
+u_c = 4.70223935407940980406\dots.
+\]
+Setting
+\[
+\gamma_c := \frac{u_c^2(u_c - 2)}{u_c^2 - 3u_c + 1} = 6.63562054798673866944\dots, \qquad
+t_c := \frac{u_c^2 - 3u_c + 1}{u_c(u_c - 2)} = 0.70863596254099839764\dots,
+\]
+the post-gelation trajectory of $y_1(t)$ on $(\Tgel, \infty)$ obeys the exact three-regime classification:
+\begin{itemize}[leftmargin=1.5em]
+\item \emph{Regime~I ($1 \le \gamma \le \gamma_c$):} $y_1(t)$ is strictly decreasing on $(\Tgel, \infty)$. For $1 \le \gamma < \gamma_c$, $y_1'(t) < 0$ everywhere on $(\Tgel, \infty)$; at $\gamma = \gamma_c$, $y_1'(t) \le 0$ with a unique zero at the horizontal inflection point $t = t_c$ (where $y_1'(t_c) = y_1''(t_c) = 0$ and $y_1'''(t_c) < 0$).
+\item \emph{Regime~II ($\gamma_c < \gamma < 9$):} $y_1(t)$ is strictly decreasing--increasing--decreasing on $(\Tgel, \infty)$, with exactly two critical points $\Tgel < t_{\min}(\gamma) < t_{\max}(\gamma) < 1$ (a strict local minimum followed by a strict local maximum; e.g., $\gamma = 7.5$ for $\bmalpha = (15, 2)$).
+\item \emph{Regime~III ($\gamma \ge 9$):} $y_1(t)$ is strictly increasing--decreasing on $(\Tgel, \infty)$, with a unique critical point $t_{\max}(\gamma) \in (\Tgel, 1)$ (a strict global maximum on $(\Tgel, \infty)$).
+\end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\Cref{fig:H-and-masses} illustrates both the unique zero $u_c$ of $\mathcal{H}(u)$ and the contrast between non-monotone $y_1(t)$ and strictly decreasing $s_1(t), s_2(t), \Mtot(t)$.
+
+\begin{figure}[t]
+\centering
+\input{figures/fig2_H_and_masses.tex}
+\caption{\textbf{The critical ratio $\gamma_c$ arises from a strictly increasing one-variable function $\mathcal{H}(u)$, while physical non-gel masses remain strictly monotone.}
+(a) The reduced function $\mathcal{H}(u)$ increases strictly on $[4, \infty)$ from $\mathcal{H}(4) \approx -0.036$ through its unique zero $u_c \approx 4.70224$ to $\mathcal{H}(5) \approx +0.035$, characterizing $\gamma_c = \gamma(u_c)$.
+(b) At $\gamma = 12$ (Regime~III), $y_1(t)/\sqrt{12}$ (dashed orange) rises well above $1$ before peaking at $t_{\max} \approx 0.994$, yet both extinction probabilities $s_1(t)$ (solid blue), $s_2(t)$ (solid teal), and the normalized total non-gel mass $\Mtot(t)/13$ (dotted black) decrease strictly across the entire post-gelation interval $(\Tgel, \infty)$, illustrating \cref{thm:general-mono}.}
+\label{fig:H-and-masses}
+\end{figure}
+
+\section{Proofs of \Cref{lem:equiv} and \Cref{thm:general-mono}}
+\label{sec:proof-thm1}
+
+\begin{proof}[Proof of \Cref{lem:equiv}]
+Because $M = V D[\bmalpha]$ is nonnegative, irreducible, and nonzero, the Perron--Frobenius theorem provides strictly positive eigenvectors $\bmv, \bmu \in (0, \infty)^k$ satisfying $M \bmv = \rho(M)\bmv$ and $\bmu^\top M = \rho(M)\bmu^\top$. For any $\bms \in (0, \infty)^k$ with $y_i = \alpha_i t s_i$, the matrices $V D[\bmy] = t M D[\bms]$ and $t D[\bms] M$ are positive-diagonally similar and therefore share the spectral radius $\rho(V D[\bmy]) = \rho(t D[\bms] M)$.
+
+Because $\varphi(t, \cdot)$ is continuous and coordinatewise nondecreasing on $[0, 1]^k$ with $\varphi(t, \bmzero) > \bmzero$ and $\varphi(t, \bmone) = \bmone$, the Picard iterates $\bmx^{(0)} := \bmzero$, $\bmx^{(n+1)} := \varphi(t, \bmx^{(n)})$ converge monotonically upward to the minimal fixed point $\bms(t) \in (0, 1]^k$ (indeed, $\bmzero \le \bms^*$ implies $\bmx^{(n)} \le \bms^*$ for every fixed point $\bms^* \in [0, 1]^k$).
+\begin{itemize}[leftmargin=1.5em]
+\item If $t \le \Tgel$ (so $t\rho(M) \le 1$) and $\bms \in [0, 1]^k$ solves~\eqref{eq:BP} with $\bmx := \bmone - \bms \ne \bmzero$, then $x_i = 1 - e^{-t(M\bmx)_i} \le t(M\bmx)_i$ for every $i$, strictly whenever $(M\bmx)_i > 0$ (which holds for at least one index by irreducibility). Pairing with $\bmu^\top > \bmzero$ yields $\bmu^\top \bmx < t\rho(M)\,\bmu^\top \bmx \le \bmu^\top \bmx$, a contradiction. Thus $\bms(t) = \bmone$.
+\item If $t > \Tgel$ (so $t\rho(M) > 1$), choose $\delta > 0$ small enough that $\bmz := \bmone - \delta \bmv \in (0, 1)^k$ satisfies $\varphi_i(t, \bmz) = e^{-t\rho(M)\delta v_i} < 1 - \delta v_i = z_i$ for every $i$. Monotonicity gives $\bmx^{(n)} \le \bmz$, hence $\bmzero < \varphi(t, \bmzero) \le \bms(t) \le \bmz < \bmone$.
+\end{itemize}
+
+To show $\bmy(t) \in \overline{R}_0$, let $\lambda := \rho(t D[\bms(t)] M)$ with Perron right eigenvector $\bmw \in (0, \infty)^k$. If $\lambda > 1$, then for small $\varepsilon > 0$, $\tilde{\bmz} := \bms(t) - \varepsilon \bmw \in (0, 1)^k$ satisfies $\varphi_i(t, \tilde{\bmz}) = s_i(t) e^{-\varepsilon t(M\bmw)_i} = s_i(t) - \varepsilon \lambda w_i + O(\varepsilon^2) < \tilde{z}_i$ for all $i$, forcing $\bms(t) = \lim_n \bmx^{(n)} \le \tilde{\bmz} < \bms(t)$, a contradiction. Hence $\rho(V D[\bmy(t)]) = \lambda \le 1$.
+
+For uniqueness in $\overline{R}_0$, suppose $\tilde{\bmy} \in \overline{R}_0$ solves~\eqref{eq:LE}, with $\tilde{s}_i := \tilde{y}_i/(\alpha_i t) > 0$ and $\tilde{\rho} := \rho(t D[\tilde{\bms}] M) \le 1$. Let $\mathbf{r}^\top \in (0, \infty)^k$ satisfy $\mathbf{r}^\top t D[\tilde{\bms}] M = \tilde{\rho}\,\mathbf{r}^\top$. First, set $z_i := (\tilde{s}_i - 1)_+ \ge 0$. Using $x \ln x > x - 1$ for $x > 0, x \ne 1$, every index $i$ with $z_i > 0$ satisfies $z_i < \tilde{s}_i \ln \tilde{s}_i = t \tilde{s}_i \sum_j M_{ij}(\tilde{s}_j - 1) \le (t D[\tilde{\bms}] M \bmz)_i$, while $z_i = 0 \le (t D[\tilde{\bms}] M \bmz)_i$ otherwise. If $\bmz \ne \bmzero$, pairing with $\mathbf{r}^\top > \bmzero$ yields $\mathbf{r}^\top \bmz < \tilde{\rho}\,\mathbf{r}^\top \bmz \le \mathbf{r}^\top \bmz$, contradiction. Hence $\tilde{\bms} \in (0, 1]^k$, so $\tilde{\bms} \ge \bms(t)$ by minimality. Setting $\bmw := \tilde{\bms} - \bms(t) \ge \bmzero$, if $\bmw \ne \bmzero$ then $w_i = \tilde{s}_i(1 - e^{-t(M\bmw)_i}) \le (t D[\tilde{\bms}] M \bmw)_i$ for all $i$, strictly where $(M\bmw)_i > 0$ (nonempty by irreducibility); pairing with $\mathbf{r}^\top$ again gives $\mathbf{r}^\top \bmw < \tilde{\rho}\,\mathbf{r}^\top \bmw \le \mathbf{r}^\top \bmw$, contradiction. Thus $\tilde{\bms} = \bms(t)$ and $\tilde{\bmy} = \bmy(t)$.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{thm:general-mono}]
+Fix $\Tgel < t_1 < t_2$. By \cref{lem:equiv}, $\bms(t_1) \in (0, 1)^k$ strictly, so $1 - s_j(t_1) > 0$ for all $j$. Because $M = V D[\bmalpha]$ is irreducible and nonzero, every row of $M$ contains a strictly positive entry, whence $\sum_{j=1}^k M_{ij}(1 - s_j(t_1)) > 0$ for every $i$. Since $t_2 > t_1$,
+\[
+\varphi_i\bigl(t_2, \bms(t_1)\bigr) = \exp\!\Bigl(-t_2 \sum_{j=1}^k M_{ij}\bigl(1 - s_j(t_1)\bigr)\Bigr) < \exp\!\Bigl(-t_1 \sum_{j=1}^k M_{ij}\bigl(1 - s_j(t_1)\bigr)\Bigr) = s_i(t_1)
+\]
+for every $i \in \{1, \dots, k\}$. Writing $T(\bmx) := \varphi(t_2, \bmx)$, monotonicity of $T$ on $[0, 1]^k$ implies that the Picard iterates $\bmx^{(0)} := \bmzero$, $\bmx^{(n+1)} := T(\bmx^{(n)})$ satisfy $\bmx^{(n)} \le T^n(\bms(t_1)) \le T(\bms(t_1)) < \bms(t_1)$ for every $n \ge 1$. Passing to the limit $\bms(t_2) = \lim_{n \to \infty} \bmx^{(n)}$ gives $s_i(t_2) \le \varphi_i(t_2, \bms(t_1)) < s_i(t_1)$ for every $i$.
+
+To verify $\lim_{t \to \infty} s_i(t) = 0$, fix any $t_0 > \Tgel$. For all $t \ge t_0$, $1 - s_j(t) \ge 1 - s_j(t_0) > 0$ for every $j$, so $0 < s_i(t) \le \exp(-t \sum_j M_{ij}(1 - s_j(t_0))) \to 0$ as $t \to \infty$. Part~2 follows immediately since $\alpha_i > 0$.
+\end{proof}
+
+\section{Proof of \Cref{thm:phase-diagram}}
+\label{sec:proof-thm2}
+
+Assume $\gamma \ge 1$ and $t > \Tgel = 1/\sqrt{\gamma}$. For $V = \bigl(\begin{smallmatrix} 0 & 1 \\ 1 & 0 \end{smallmatrix}\bigr)$ and $\bmalpha = (\gamma, 1)$, system~\eqref{eq:LE} reads
+\begin{equation}
+\label{eq:bip-LE}
+y_1 e^{-y_2} = \gamma t e^{-t}, \qquad y_2 e^{-y_1} = t e^{-\gamma t}.
+\end{equation}
+
+\subsection{Step 1: Convexity, Uniqueness, Spectral Strictness, and $y_2' < 0$}
+Substituting $y_1 = \gamma t e^{y_2 - t}$ into the second equation of~\eqref{eq:bip-LE} shows that $(y_1, y_2) \in (0, \gamma t) \times (0, t)$ solves~\eqref{eq:bip-LE} if and only if $y_1 = \gamma t e^{y_2 - t}$ and $y_2 \in (0, t)$ is a root of $g_t(y) := \psi_t(y) - y = 0$, where $\psi_t(y) := t \exp(\gamma t(e^{y - t} - 1))$. Differentiating gives $\psi_t'(y) = \gamma t e^{y - t}\psi_t(y) > 0$ and $\psi_t''(y) = \gamma t e^{y - t}(1 + \gamma t e^{y - t})\psi_t(y) > 0$, so $g_t$ is strictly convex on $\R$. Since $g_t(0) = t e^{-\gamma t(1 - e^{-t})} > 0$, $g_t(t) = 0$, and $g_t'(t) = \gamma t^2 - 1 > 0$, $g_t$ has a unique zero $y_2(t) \in (0, t)$ with $g_t'(y_2(t)) < 0$ and
+\begin{equation}
+\label{eq:gt-sign}
+g_t(y) > 0 \text{ on } [0, y_2(t)), \qquad g_t(y) < 0 \text{ on } (y_2(t), t).
+\end{equation}
+At $y = y_2(t)$, $\psi_t(y_2(t)) = y_2(t)$ and $\gamma t e^{y_2(t) - t} = y_1(t)$, so $g_t'(y_2(t)) = y_1(t) y_2(t) - 1 < 0$, proving $y_1(t) y_2(t) < 1$ strictly on $(\Tgel, \infty)$. By the Implicit Function Theorem and uniqueness of the zero of $g_t$ in $(0, t)$, both $y_2(t)$ and $y_1(t) = \gamma t e^{y_2(t) - t}$ are $C^\infty$ on $(\Tgel, \infty)$.
+
+Differentiating the logarithm of~\eqref{eq:bip-LE} yields $\frac{y_1'}{y_1} - y_2' = \frac{1 - t}{t}$ and $\frac{y_2'}{y_2} - y_1' = \frac{1 - \gamma t}{t}$. Solving this $2 \times 2$ linear system (using $1 - y_1 y_2 > 0$) produces
+\begin{align}
+y_1'(t) &= \frac{y_1(t)}{t\bigl(1 - y_1(t) y_2(t)\bigr)}\Bigl[(1 - t) + y_2(t)(1 - \gamma t)\Bigr], \label{eq:y1-prime} \\
+y_2'(t) &= \frac{y_2(t)}{t\bigl(1 - y_1(t) y_2(t)\bigr)}\Bigl[(1 - \gamma t) + y_1(t)(1 - t)\Bigr]. \label{eq:y2-prime}
+\end{align}
+If $t \ge 1$, then $1 - t \le 0$ and $1 - \gamma t \le 1 - \gamma \le 0$ with at least one strict inequality (since $t > 1/\sqrt{\gamma}$ rules out $\gamma = t = 1$), so $(1 - \gamma t) + y_1(t)(1 - t) < 0$. If $\Tgel < t < 1$, then $1 - t > 0$ and $y_1(t) < \gamma t$ give $(1 - \gamma t) + y_1(t)(1 - t) < 1 - \gamma t^2 < 0$. Thus $y_2'(t) < 0$ everywhere on $(\Tgel, \infty)$.
+
+\subsection{Step 2: Exact Right Derivatives at Gelation $t \downarrow \Tgel$}
+Set $s := \sqrt{\gamma} \ge 1$ so $\Tgel = 1/s$, and write $\varepsilon := t - 1/s > 0$, $p := 1 - s_1(t) > 0$, and $q := 1 - s_2(t) > 0$. By \cref{lem:equiv} and \cref{thm:general-mono}, $p, q \to 0^+$ as $\varepsilon \downarrow 0$. Taking $-\ln$ in~\eqref{eq:BP} yields
+\[
+-\ln(1 - p) = \Bigl(\frac{1}{s} + \varepsilon\Bigr) q, \qquad -\ln(1 - q) = s^2\Bigl(\frac{1}{s} + \varepsilon\Bigr) p.
+\]
+Using $-\ln(1 - z) = z + \frac{1}{2} z^2 + O(z^3)$, the first relation gives $q = \frac{s}{1 + s\varepsilon}(p + \frac{1}{2} p^2 + O(p^3)) = s p + \frac{s}{2} p^2 - s^2 \varepsilon p + O(p^3 + \varepsilon p^2 + \varepsilon^2 p)$. Substituting into $q + \frac{1}{2} q^2 + O(q^3) = s p + s^2 \varepsilon p$ and dividing by $p > 0$ yields
+\[
+\Bigl(\frac{s(s + 1)}{2} + o(1)\Bigr) p = \bigl(2 s^2 + o(1)\bigr)\varepsilon,
+\]
+whence $\lim_{\varepsilon \downarrow 0} \frac{p}{\varepsilon} = \frac{4 s}{s + 1}$ and $\lim_{\varepsilon \downarrow 0} \frac{q}{\varepsilon} = \frac{4 s^2}{s + 1}$. Therefore $1 - y_1(t) y_2(t) = 1 - (1 + s\varepsilon)^2(1 - p)(1 - q) = (p + q - 2s\varepsilon) + o(\varepsilon) = 2 s \varepsilon + o(\varepsilon)$. Meanwhile, the $\varepsilon$-coefficient of $(1 - t) + y_2(t)(1 - \gamma t)$ equals
+\[
+-1 - s + (1 - s)\Bigl(1 - \frac{4s}{s + 1}\Bigr) = \frac{2 s(s - 3)}{s + 1},
+\]
+and the $\varepsilon$-coefficient of $(1 - \gamma t) + y_1(t)(1 - t)$ equals
+\[
+-s^2 - s + \Bigl(1 - \frac{1}{s}\Bigr)\frac{s^2(s - 3)}{s + 1} = -\frac{2 s(3s - 1)}{s + 1}.
+\]
+Substituting these expansions into~\eqref{eq:y1-prime} and~\eqref{eq:y2-prime} yields
+\[
+\lim_{t \downarrow 1/s} y_1'(t) = \frac{s^2(s - 3)}{s + 1} = \frac{\gamma(\sqrt{\gamma} - 3)}{\sqrt{\gamma} + 1}, \qquad
+\lim_{t \downarrow 1/s} y_2'(t) = -\frac{3\sqrt{\gamma} - 1}{\sqrt{\gamma} + 1} < 0.
+\]
+
+\subsection{Step 3: Exact Elimination of $y_2(t)$ and Cubic Factorization of $H_\gamma'(t)$}
+By~\eqref{eq:y1-prime}, $y_1'(t) < 0$ for all $t \ge 1$ (which already completes the case $\gamma = 1$, where $\Tgel = 1$). Assume henceforth $\gamma > 1$ and restrict to $t \in (\Tgel, 1) = (1/\sqrt{\gamma}, 1)$, where $1 - t > 0$ and $\gamma t - 1 > 0$. Define
+\[
+\eta_\gamma(t) := \frac{1 - t}{\gamma t - 1} \in (0, t), \qquad x_\gamma(t) := t - \eta_\gamma(t) = \frac{\gamma t^2 - 1}{\gamma t - 1} > 0.
+\]
+By~\eqref{eq:y1-prime} and the sign property~\eqref{eq:gt-sign} of $g_t = \psi_t - \mathrm{id}$,
+\[
+\operatorname{sign}\bigl(y_1'(t)\bigr) = \operatorname{sign}\bigl(\eta_\gamma(t) - y_2(t)\bigr) = \operatorname{sign}\bigl(-g_t(\eta_\gamma(t))\bigr) = \operatorname{sign}\bigl(H_\gamma(t)\bigr),
+\]
+where $H_\gamma : (\Tgel, 1) \to \R$ is the explicit elementary function
+\[
+H_\gamma(t) := \ln\frac{\eta_\gamma(t)}{\psi_t(\eta_\gamma(t))} = \ln\!\left(\frac{1 - t}{t(\gamma t - 1)}\right) + \gamma t\bigl(1 - e^{-x_\gamma(t)}\bigr),
+\]
+satisfying $\lim_{t \downarrow \Tgel} H_\gamma(t) = 0$ and $\lim_{t \uparrow 1} H_\gamma(t) = -\infty$.
+
+Using $1 - x_\gamma(t) = \gamma t\,\eta_\gamma(t)$ and $\eta_\gamma'(t) = -\frac{\gamma - 1}{(\gamma t - 1)^2}$, direct differentiation yields the exact factorization
+\begin{equation}
+\label{eq:H-prime}
+H_\gamma'(t) = \frac{1 - (1 - x_\gamma(t)) e^{-x_\gamma(t)}}{t(1 - t)(\gamma t - 1)}\,P_\gamma(t), \qquad
+P_\gamma(t) := -\gamma^2 t^3 + (\gamma^2 + 2\gamma) t^2 - 3\gamma t + 1.
+\end{equation}
+Because $x > 0$ implies $(1 - x) e^{-x} < 1$, the prefactor in~\eqref{eq:H-prime} is strictly positive on $(\Tgel, 1)$, so $\operatorname{sign}(H_\gamma'(t)) = \operatorname{sign}(P_\gamma(t))$ throughout $(\Tgel, 1)$.
+
+\subsection{Step 4: Exact Root Structure of $P_\gamma(t)$ and Reduction to $\mathcal{H}(u)$}
+Setting $u := \gamma t \in (\sqrt{\gamma}, \gamma)$, the cubic $P_\gamma(t)$ becomes \emph{linear} in $t$:
+\begin{equation}
+\label{eq:P-linear}
+P_\gamma(t) = t(-u^2 + 2u) + (u^2 - 3u + 1).
+\end{equation}
+At the endpoints, $P_\gamma(0) = 1 > 0$, $P_\gamma(1/\gamma) = \frac{1}{\gamma} - 1 < 0$, $P_\gamma(1/\sqrt{\gamma}) = (\sqrt{\gamma} - 3)(\sqrt{\gamma} - 1)$, and $P_\gamma(1) = -(\gamma - 1) < 0$. Hence $P_\gamma$ has a root $r_0 \in (0, 1/\gamma) \subset (0, \Tgel)$ and therefore at most two roots in $(\Tgel, 1)$. Its $t$-discriminant is $\operatorname{Disc}_t(P_\gamma) = \gamma^3(\gamma - 1)^2(5\gamma - 32)$.
+
+\emph{Case A ($1 < \gamma \le \frac{32}{5}$).} If $1 < \gamma < \frac{32}{5}$, then $\operatorname{Disc}_t(P_\gamma) < 0$, so $P_\gamma < 0$ throughout $(\Tgel, 1)$. At $\gamma = \frac{32}{5}$, $P_{32/5}(t) = -\frac{1}{25}(8t - 5)^2(16t - 1) \le 0$ on $(\Tgel, 1)$, vanishing only at $t = \frac{5}{8}$. Thus $H_\gamma$ decreases strictly from $H_\gamma(\Tgel^+) = 0$, giving $H_\gamma(t) < 0$ and $y_1'(t) < 0$ everywhere on $(\Tgel, 1)$.
+
+\emph{Parametrization for $\gamma > \frac{32}{5}$.} Whenever $P_\gamma(t) = 0$ with $t \in (\Tgel, 1)$ and $u = \gamma t > 1$, we have $u \ne 2$ (as $u = 2$ gives $P_\gamma = -1$), so~\eqref{eq:P-linear} yields $t = t(u) := \frac{u^2 - 3u + 1}{u(u - 2)}$. Direct algebra gives $1 - t(u) = \frac{u - 1}{u(u - 2)}$ and $u t(u) - 1 = \frac{(u - 1)(u - 3)}{u - 2}$, so $t(u) \in (\Tgel, 1)$ holds if and only if $u > 3$. For every $u > 3$,
+\[
+\gamma(u) := \frac{u}{t(u)} = \frac{u^2(u - 2)}{u^2 - 3u + 1}, \qquad
+x(u) := \frac{u - 3}{u - 2} \in (0, 1), \qquad
+\gamma'(u) = \frac{u(u - 4)(u - 1)^2}{(u^2 - 3u + 1)^2}.
+\]
+Thus $\gamma(u)$ decreases strictly from $\gamma(3) = 9$ to $\gamma(4) = \frac{32}{5}$ on $(3, 4)$ and increases strictly from $\frac{32}{5}$ to $+\infty$ on $(4, \infty)$, while $t'(u) = \frac{u^2 - 2u + 2}{u^2(u - 2)^2} > 0$ on $(3, \infty)$. Evaluating $H_{\gamma(u)}(t(u))$ produces the one-variable function
+\[
+\mathcal{H}(u) := u\bigl(1 - e^{-\frac{u - 3}{u - 2}}\bigr) - \ln(u^2 - 3u + 1), \qquad u \ge 3,
+\]
+whose derivative equals
+\[
+\mathcal{H}'(u) = \frac{(u - 4)(u - 1)}{(u - 2)^2(u^2 - 3u + 1)}\Bigl[(u - 2)^2 - (u^2 - 3u + 1) e^{-\frac{u - 3}{u - 2}}\Bigr].
+\]
+Writing $w := \frac{u - 3}{u - 2} \in (0, 1)$ transforms the bracket into $\frac{1 - (1 + w - w^2) e^{-w}}{(1 - w)^2} > 0$ (since $e^w > 1 + w > 1 + w - w^2$), so $\operatorname{sign}(\mathcal{H}'(u)) = \operatorname{sign}(u - 4)$ for all $u > 3$. Because $\mathcal{H}(3) = 0$, we obtain $\mathcal{H}(u) < 0$ for all $u \in (3, 4]$, with $\mathcal{H}(4) = 4(1 - e^{-1/2}) - \ln 5 < 0$. On $(4, \infty)$, $\mathcal{H}$ increases strictly, and at $u = 5$ elementary Taylor bounds give $e^{2/3} > \frac{473}{243}$ (so $5(1 - e^{-2/3}) > 2.431$) and $e^{2.4} > 11.007 > 11$ (so $\ln 11 < 2.4$), hence $\mathcal{H}(5) > 0$. Therefore $\mathcal{H}$ has a unique zero $u_c \in (4, 5)$, and $\gamma(5) = \frac{75}{11} < 9$ implies $\gamma_c := \gamma(u_c) \in (\frac{32}{5}, \frac{75}{11}) \subset (6.4, 9)$ (\cref{fig:H-and-masses}(a)).
+
+\emph{Case B ($\frac{32}{5} < \gamma < 9$).} There exist unique $u_-(\gamma) \in (3, 4)$ and $u_+(\gamma) \in (4, \infty)$ solving $\gamma(u_\pm) = \gamma$, yielding the exact two roots $\Tgel < t_-(\gamma) < t_+(\gamma) < 1$ of $P_\gamma$ in $(\Tgel, 1)$. Thus $H_\gamma$ decreases strictly from $0$ to $H_\gamma(t_-) = \mathcal{H}(u_-) < 0$ on $(\Tgel, t_-)$, increases strictly to $H_\gamma(t_+) = \mathcal{H}(u_+)$ on $(t_-, t_+)$, and decreases strictly to $-\infty$ on $(t_+, 1)$.
+\begin{itemize}[leftmargin=1.5em]
+\item If $\frac{32}{5} < \gamma < \gamma_c$: $u_+(\gamma) < u_c$, so $H_\gamma(t_+) < 0$, hence $y_1'(t) < 0$ everywhere on $(\Tgel, 1)$.
+\item If $\gamma = \gamma_c$: $u_+(\gamma_c) = u_c$, so $H_{\gamma_c}(t) < 0$ on $(\Tgel, 1) \setminus \{t_c\}$ and $H_{\gamma_c}(t_c) = 0$; hence $y_1$ is strictly decreasing on $(\Tgel, \infty)$ with $y_1'(t_c) = 0$. Moreover, $t_c = t_+(\gamma_c)$ is a simple root of $P_{\gamma_c}$ with $P_{\gamma_c}'(t_c) < 0$, so differentiating~\eqref{eq:H-prime} gives $H_{\gamma_c}''(t_c) < 0$. Setting $\delta(t) := \eta_{\gamma_c}(t) - y_2(t)$, we have $y_1'(t) = C(t)\delta(t)$ with $C(t) := \frac{y_1(t)(\gamma_c t - 1)}{t(1 - y_1(t)y_2(t))} > 0$ and $H_{\gamma_c}(t) = F(t, \delta(t))$, where $F(t, \delta) := -\ln(1 + g_t(y_2(t) + \delta)/\eta_{\gamma_c}(t))$ satisfies $F(t, 0) \equiv 0$ and $\partial_\delta F(t, 0) = \frac{1 - y_1(t)y_2(t)}{\eta_{\gamma_c}(t)} > 0$. From $H_{\gamma_c}(t_c) = H_{\gamma_c}'(t_c) = 0 > H_{\gamma_c}''(t_c)$, the chain rule yields $\delta(t_c) = \delta'(t_c) = 0$ and $\delta''(t_c) < 0$, whence $y_1'(t_c) = y_1''(t_c) = 0$ and $y_1'''(t_c) = C(t_c)\delta''(t_c) < 0$.
+\item If $\gamma_c < \gamma < 9$: $u_+(\gamma) > u_c$, so $H_\gamma(t_-) < 0 < H_\gamma(t_+)$ and $H_\gamma(1^-) = -\infty$. By the Intermediate Value Theorem and strict monotonicity on each subinterval, $y_1'$ has exactly two zeros $t_{\min}(\gamma) \in (t_-, t_+)$ and $t_{\max}(\gamma) \in (t_+, 1)$ with sign pattern $-, +, -$.
+\end{itemize}
+
+\emph{Case C ($\gamma \ge 9$).} Since $\gamma(u) \in [\frac{32}{5}, 9)$ on $(3, 4]$, the equation $\gamma(u) = \gamma$ has no root in $(3, 4]$ and a unique root $u_+(\gamma) \in (4, \infty)$ satisfying $u_+(\gamma) \ge u_+(9) > 5 > u_c$. Hence $P_\gamma$ has a unique root $t_+(\gamma) \in (\Tgel, 1)$, with $P_\gamma > 0$ on $(\Tgel, t_+)$ (note $P_9(1/3) = 0$ and $P_9'(1/3) = 12 > 0$, while $P_\gamma(\Tgel) > 0$ for $\gamma > 9$) and $P_\gamma < 0$ on $(t_+, 1)$. Therefore $H_\gamma$ increases strictly from $0$ to $\mathcal{H}(u_+) > 0$ on $(\Tgel, t_+)$ and decreases strictly to $-\infty$ on $(t_+, 1)$, yielding a unique zero $t_{\max}(\gamma) \in (t_+, 1)$ of $y_1'$ with $y_1' > 0$ on $(\Tgel, t_{\max}(\gamma))$ and $y_1' < 0$ on $(t_{\max}(\gamma), \infty)$. \qed
+
+\section{Formal Verification in Lean~4.36.0 and Exact Verified Scope}
+\label{sec:formal}
+
+The accompanying repository provides a self-contained Lean~4.36.0 + Mathlib formalization in two files: \texttt{lean/Challenge.lean} ($2{,}820$ lines, $109$ audited theorems in namespace \texttt{LambertEuler}) and \texttt{lean/Sanity.lean} ($251$ lines, $10$ concrete instantiations and anti-tautology checks in namespace \texttt{LambertEulerSanity}, including $\gamma = 1, \frac{32}{5}, \frac{15}{2}, 9, 10$). Both files compile with zero warnings under \texttt{-DwarningAsError=true}, use strictly the standard axioms \texttt{\{Classical.choice, Quot.sound, propext\}}, contain zero \texttt{sorry}, \texttt{admit}, \texttt{axiom}, or \texttt{native\_decide}, and pass \texttt{leanchecker}.
+
+For complete transparency, we note two exact scope details verified by independent back-translation of \texttt{Challenge.lean}:
+\begin{enumerate}[leftmargin=1.5em]
+\item \emph{General-$V$ hypothesis in \cref{thm:general-mono}:} The Lean theorem \texttt{theorem1\_irreducible} takes the existence of a supercritical fixed point $s_1 \in (0, 1)^k$ at $t_1$ as an explicit input rather than invoking Perron--Frobenius $\rho(M)$ (which is proved analytically in \cref{lem:equiv}). For the bipartite model, \texttt{bipartite\_y\_is\_minimalFixedPoint} constructs $s_1 \in (0, 1)^2$ directly for every $t > 1/\sqrt{\gamma}$.
+\item \emph{Critical inflection point at $\gamma = \gamma_c$:} The Lean theorem \texttt{theorem2\_regime1\_critical} proves $y_1'(\gamma_c, t_c) = 0$, $y_1'(\gamma_c, t) < 0$ for all $t \in (1/\sqrt{\gamma_c}, \infty) \setminus \{t_c\}$, and global strict decrease (\texttt{StrictAntiOn}); the higher-derivative inflection verification $y_1''(t_c) = 0 > y_1'''(t_c)$ is established analytically in Step~4 of \cref{sec:proof-thm2}. Together with \texttt{theorem2\_regime1\_strict\_lt}, \texttt{theorem2\_regime2}, and \texttt{theorem2\_regime3} (bundled in \texttt{theorem2\_complete\_phase\_diagram}), the formalization certifies the complete three-regime phase diagram and exact derivative sign patterns on $(1/\sqrt{\gamma}, \infty)$.
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
